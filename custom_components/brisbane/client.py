@@ -90,7 +90,7 @@ from .proximity import (
 _LOGGER = logging.getLogger(__name__)
 
 _ROAD_OCCUPANCY_SELECT = (
-    "certificate,road_primary,1st_cross_street,2nd_cross_street,suburb,ward,"
+    "certificate,road_primary,`1st_cross_street`,`2nd_cross_street`,suburb,ward,"
     "closure_type,direction,job_description,period,start_date,end_date,"
     "start_time,finish_time"
 )
@@ -112,9 +112,37 @@ class BrisbaneApiError(Exception):
     """Raised when an upstream Brisbane City Council or QLD data request fails."""
 
 
+_STREET_SUFFIX_MAP: dict[str, str] = {
+    "AVENUE": "AVE",
+    "BOULEVARD": "BLVD",
+    "CIRCUIT": "CCT",
+    "CLOSE": "CL",
+    "COURT": "CT",
+    "CRESCENT": "CRES",
+    "DRIVE": "DR",
+    "ESPLANADE": "ESP",
+    "GROVE": "GR",
+    "HIGHWAY": "HWY",
+    "LANE": "LN",
+    "PARADE": "PDE",
+    "PLACE": "PL",
+    "ROAD": "RD",
+    "SQUARE": "SQ",
+    "STREET": "ST",
+    "TERRACE": "TCE",
+}
+
+
 def normalise_address(address: str) -> str:
     """Normalise spacing and casing for an address or property identifier."""
     return " ".join(address.upper().replace(",", " ").strip().split())
+
+
+def abbreviate_street_suffixes(address: str) -> str:
+    """Convert common full street-type words to BCC abbreviated suffixes."""
+    tokens = normalise_address(address).split()
+    converted = [_STREET_SUFFIX_MAP.get(tok, tok) for tok in tokens]
+    return " ".join(converted)
 
 
 def escape_huwise_value(value: str) -> str:
@@ -783,7 +811,12 @@ def parse_school_holidays_ics(ics_text: str) -> list[HolidayEvent]:
             dtend = None
             continue
         if line == "END:VEVENT":
-            if in_event and summary and dtstart is not None:
+            if (
+                in_event
+                and summary
+                and "school holiday" in summary.lower()
+                and dtstart is not None
+            ):
                 end = (
                     dtend
                     if dtend is not None and dtend > dtstart
@@ -1044,20 +1077,24 @@ class BrisbaneClient:
         if not cleaned:
             return None
         if cleaned.isdigit():
-            where = f'property_id="{escape_huwise_value(cleaned)}"'
+            candidates = [f'property_id="{escape_huwise_value(cleaned)}"']
         else:
-            where = f'search("{escape_huwise_value(cleaned)}")'
-        records = await self._huwise_records(
-            URL_BIN_CALENDAR,
-            {
-                "select": _BIN_CALENDAR_SELECT,
-                "where": where,
-                "limit": "1",
-            },
-        )
-        if not records:
-            return None
-        return parse_waste_property(records[0])
+            abbreviated = abbreviate_street_suffixes(cleaned)
+            candidates = [f'search("{escape_huwise_value(abbreviated)}")']
+            if abbreviated != cleaned:
+                candidates.append(f'search("{escape_huwise_value(cleaned)}")')
+        for where in candidates:
+            records = await self._huwise_records(
+                URL_BIN_CALENDAR,
+                {
+                    "select": _BIN_CALENDAR_SELECT,
+                    "where": where,
+                    "limit": "1",
+                },
+            )
+            if records:
+                return parse_waste_property(records[0])
+        return None
 
     async def fetch_large_item_schedule(
         self, lat: float, lon: float
@@ -1310,11 +1347,9 @@ class BrisbaneClient:
         date_str = target.isoformat()
         area_clauses: list[str] = []
         if suburb:
-            area_clauses.append(
-                f'upper(suburb)="{escape_huwise_value(suburb.upper())}"'
-            )
+            area_clauses.append(f'suburb="{escape_huwise_value(suburb.upper())}"')
         if ward:
-            area_clauses.append(f'upper(ward)="{escape_huwise_value(ward.upper())}"')
+            area_clauses.append(f'ward="{escape_huwise_value(ward.upper())}"')
         if not area_clauses:
             return []
         where = (
@@ -1431,7 +1466,8 @@ class BrisbaneClient:
                     "park_name,item_description,suburb,fencing,lighting,"
                     "small_dog_enclosure,lat,long,geo_point_2d"
                 ),
-                "limit": "200",
+                "order_by": f"distance(geo_point_2d, geom'POINT({lon} {lat})')",
+                "limit": "1",
             },
         )
         return parse_nearest_dog_park(records, lat, lon)

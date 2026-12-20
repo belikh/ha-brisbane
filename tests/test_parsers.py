@@ -475,19 +475,28 @@ def test_parse_storm_tides_and_wave_buoys_empty() -> None:
     assert parse_wave_buoys_csv("Site,Hs\n", -27.47, 153.02) is None
 
 
-def test_parse_school_holidays_single_day_fallback() -> None:
+def test_parse_school_holidays_filters_non_holiday_events() -> None:
     ics = (
         "BEGIN:VCALENDAR\r\n"
         "BEGIN:VEVENT\r\n"
         "SUMMARY:Student Free Day\r\n"
         "DTSTART;VALUE=DATE:20260904\r\n"
         "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\n"
+        "SUMMARY:Christmas Day Public Holiday\r\n"
+        "DTSTART;VALUE=DATE:20261225\r\n"
+        "END:VEVENT\r\n"
+        "BEGIN:VEVENT\r\n"
+        "SUMMARY:School Holidays\r\n"
+        "DTSTART;VALUE=DATE:20260919\r\n"
+        "END:VEVENT\r\n"
         "END:VCALENDAR\r\n"
     )
     events = parse_school_holidays_ics(ics)
     assert len(events) == 1
-    assert events[0].start_date == date(2026, 9, 4)
-    assert events[0].end_date == date(2026, 9, 5)
+    assert events[0].name == "School Holidays"
+    assert events[0].start_date == date(2026, 9, 19)
+    assert events[0].end_date == date(2026, 9, 20)
 
 
 def test_parse_stream_gauge_missing_obs_and_missing_coords() -> None:

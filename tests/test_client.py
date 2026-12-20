@@ -101,9 +101,35 @@ async def test_fetch_waste_property_id_vs_search() -> None:
     id_params = session.get.call_args.kwargs["params"]
     assert id_params["where"] == 'property_id="900001"'
 
-    await client.fetch_waste_property("10 Example St, South Brisbane")
+    await client.fetch_waste_property("10 Example Street, South Brisbane")
     addr_params = session.get.call_args.kwargs["params"]
     assert addr_params["where"] == 'search("10 EXAMPLE ST SOUTH BRISBANE")'
+
+    # Falls back to raw normalised query if abbreviated suffix returns no hits.
+    session.get = MagicMock(
+        side_effect=[
+            _mock_response(json_data={"results": []}),
+            _mock_response(
+                json_data={
+                    "results": [
+                        {
+                            "property_id": "900002",
+                            "house_number": "10",
+                            "street_name": "EXAMPLE STREET",
+                            "suburb": "SOUTH BRISBANE",
+                        }
+                    ]
+                }
+            ),
+        ]
+    )
+    fallback = await client.fetch_waste_property("10 Example Street, South Brisbane")
+    assert fallback is not None and fallback.property_id == "900002"
+    assert session.get.call_count == 2
+    assert (
+        session.get.call_args.kwargs["params"]["where"]
+        == 'search("10 EXAMPLE STREET SOUTH BRISBANE")'
+    )
 
     assert await client.fetch_waste_property("   ") is None
 
@@ -151,8 +177,12 @@ async def test_fetch_planned_road_occupancies_omits_contact_field() -> None:
     assert len(items) == 1
     params = session.get.call_args.kwargs["params"]
     assert "contact" not in params["select"]
-    assert 'upper(suburb)="BRISBANE CITY"' in params["where"]
-    assert 'upper(ward)="CENTRAL"' in params["where"]
+    assert "`1st_cross_street`" in params["select"]
+    assert "`2nd_cross_street`" in params["select"]
+    assert "upper(" not in params["where"]
+    assert 'suburb="BRISBANE CITY"' in params["where"]
+    assert 'ward="CENTRAL"' in params["where"]
+    assert int(params["limit"]) <= 100
     assert await client.fetch_planned_road_occupancies(suburb=None, ward=None) == []
 
 
@@ -397,4 +427,7 @@ async def test_fetch_amenity_and_events_wrappers() -> None:
     assert await client.fetch_nearest_library(-27.47, 153.02) is None
     assert await client.fetch_nearest_swimming_pool(-27.47, 153.02) is None
     assert await client.fetch_nearest_dog_park(-27.47, 153.02) is None
+    dog_params = session.get.call_args.kwargs["params"]
+    assert int(dog_params["limit"]) <= 100
+    assert "distance(geo_point_2d" in dog_params["order_by"]
     assert await client.fetch_nearest_ferry_terminal(-27.47, 153.02) is None
