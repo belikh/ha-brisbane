@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  lint-and-test:
+    name: Lint, Type-check & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Mypy type check
+        run: uv run mypy custom_components tests
+
+      - name: Validate JSON and translation parity
+        run: |
+          uv run python -c "
+          import json, pathlib
+          root = pathlib.Path('custom_components/brisbane')
+          strings = json.loads((root / 'strings.json').read_text())
+          en = json.loads((root / 'translations/en.json').read_text())
+          assert strings == en, 'strings.json and translations/en.json differ'
+          manifest = json.loads((root / 'manifest.json').read_text())
+          hacs = json.loads(pathlib.Path('hacs.json').read_text())
+          assert manifest['domain'] == 'brisbane'
+          assert hacs['name'] == manifest['name']
+          "
+
+      - name: Pytest
+        run: uv run pytest

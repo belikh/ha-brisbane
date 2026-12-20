@@ -9,5 +9,6 @@
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/belikh/ha-brisbane/issues",
-  "version": "0.5.0"
+  "requirements": [],
+  "version": "1.0.0"
 }

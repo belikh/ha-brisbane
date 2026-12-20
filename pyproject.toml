@@ -1,8 +1,8 @@
-# Tooling configuration for the ha-moreton-bay Home Assistant integration repo.
+# Tooling configuration for the ha-brisbane Home Assistant integration repo.
 [project]
 name = "ha-brisbane"
 version = "0.0.0"
-description = "City of Moreton Bay integration for Home Assistant (HACS custom component)"
+description = "Brisbane City Council integration for Home Assistant (HACS custom component)"
 requires-python = ">=3.14.2"
 
 [dependency-groups]
@@ -17,7 +17,7 @@ package = false
 
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "PTH", "ASYNC", "ANN", "D"]

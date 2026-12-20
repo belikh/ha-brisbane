@@ -2,55 +2,232 @@
   "config": {
     "step": {
       "user": {
-        "title": "City of Brisbane",
-        "data": {
-          "mode": "Mode"
-        }
-      },
-      "all": {
-        "title": "All layers",
-        "data": {
-          "scan_interval_hours": "Refresh interval (hours)"
-        }
-      },
-      "waste": {
-        "title": "Waste collection days",
-        "data": {
-          "address": "Address",
-          "scan_interval_hours": "Refresh interval (hours)"
-        }
-      },
-      "single": {
-        "title": "Single layer",
-        "data": {
-          "layer_title": "Layer title",
-          "scan_interval_hours": "Refresh interval (hours)"
-        }
-      },
-      "nearby": {
-        "title": "Nearby status",
+        "title": "Brisbane City Council",
+        "description": "Select a Home Assistant zone to monitor Brisbane City Council waste schedules, rainfall and stream gauges, bushfire warnings, road disruptions, coastal conditions, water quality, events, and local facilities.",
         "data": {
           "zone": "Zone",
-          "radius_km": "Radius (km)",
-          "scan_interval_hours": "Refresh interval (hours)"
+          "radius_km": "Local radius (km)",
+          "bushfire_radius_km": "Bushfire warning radius (km)",
+          "address": "Waste address or property ID (optional)"
+        },
+        "data_description": {
+          "zone": "Home Assistant zone providing the latitude and longitude for proximity and spatial lookups.",
+          "radius_km": "Search radius for QLDTraffic road incidents (1 to 50 km).",
+          "bushfire_radius_km": "Search radius for Queensland Fire Department bushfire warnings (5 to 100 km).",
+          "address": "Enter a Brisbane property ID (for example 123456) or street address (for example 10 Example St, South Brisbane). Leave blank to skip property bin dates and use suburb-level kerbside large item dates only."
+        }
+      },
+      "confirm": {
+        "title": "Confirm waste collection schedule",
+        "description": "{waste_summary}",
+        "data": {
+          "address": "Waste address or property ID (optional)"
+        },
+        "data_description": {
+          "address": "Confirm the matched property ID, enter a different address or property ID, or clear the field to continue without property bin dates."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Brisbane City Council",
+        "description": "Update your monitored zone, proximity radii, or waste collection property.",
+        "data": {
+          "zone": "Zone",
+          "radius_km": "Local radius (km)",
+          "bushfire_radius_km": "Bushfire warning radius (km)",
+          "address": "Waste address or property ID (optional)"
+        },
+        "data_description": {
+          "zone": "Home Assistant zone providing coordinates for proximity and spatial lookups.",
+          "radius_km": "Search radius for QLDTraffic road incidents.",
+          "bushfire_radius_km": "Search radius for Queensland Fire Department bushfire warnings.",
+          "address": "Enter a Brisbane property ID or street address, or leave blank to use suburb-level kerbside large item dates only."
         }
       }
     },
-    "abort": {
-      "already_configured": "This instance is already configured."
-    },
     "error": {
-      "address_required": "Address is required.",
-      "title_required": "Layer title is required."
+      "invalid_zone": "The selected zone does not exist or has no latitude/longitude coordinates.",
+      "address_not_found": "No Brisbane waste schedule matched that address or property ID. Check the spelling or leave blank to continue.",
+      "cannot_connect": "Unable to reach Brisbane City Council Open Data. Please try again."
+    },
+    "abort": {
+      "already_configured": "This zone and waste property combination is already configured.",
+      "reconfigure_successful": "Brisbane City Council configuration updated."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Brisbane options",
+        "title": "Brisbane City Council options",
+        "description": "Adjust monitored location, waste property, search radii, and polling intervals.",
         "data": {
-          "scan_interval_hours": "Refresh interval (hours)"
+          "zone": "Zone",
+          "address": "Waste address or property ID (optional)",
+          "radius_km": "Local radius (km)",
+          "bushfire_radius_km": "Bushfire warning radius (km)",
+          "emergency_interval_min": "Emergency & gauge refresh interval (minutes)",
+          "coast_interval_min": "Coastal tide, wave & water refresh interval (minutes)",
+          "community_interval_hours": "Community & waste refresh interval (hours)"
+        },
+        "data_description": {
+          "zone": "Home Assistant zone used for proximity and boundary lookups.",
+          "address": "Property ID or street address for bin dates. Leave blank to clear.",
+          "radius_km": "Radius for QLDTraffic road incidents (1 to 50 km).",
+          "bushfire_radius_km": "Radius for QFD bushfire warnings (5 to 100 km).",
+          "emergency_interval_min": "Polling interval for rain/stream gauges, bushfires, road incidents, and planned road occupancies (5 to 60 min).",
+          "coast_interval_min": "Polling interval for DESI storm tides, wave buoys, and waterway enterococci readings (15 to 180 min). Seqwater dams refresh every 6 hours.",
+          "community_interval_hours": "Polling interval for waste schedules, events, facilities, ward/suburb profile, and holidays (1 to 48 h)."
         }
+      }
+    },
+    "error": {
+      "invalid_zone": "The selected zone does not exist or has no latitude/longitude coordinates.",
+      "address_not_found": "No Brisbane waste schedule matched that address or property ID.",
+      "cannot_connect": "Unable to reach Brisbane City Council Open Data. Please try again."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_bin_collection": {
+        "name": "Next bin collection"
+      },
+      "next_recycling_collection": {
+        "name": "Next recycling collection"
+      },
+      "next_green_collection": {
+        "name": "Next green waste collection"
+      },
+      "bin_day": {
+        "name": "Bin day"
+      },
+      "this_week_bins": {
+        "name": "This week's bins"
+      },
+      "large_item_put_out": {
+        "name": "Kerbside large items put out"
+      },
+      "large_item_collection": {
+        "name": "Kerbside large item collection"
+      },
+      "bushfire_warnings": {
+        "name": "Bushfire warnings"
+      },
+      "road_incidents": {
+        "name": "Road incidents"
+      },
+      "planned_road_occupancies": {
+        "name": "Planned road occupancies"
+      },
+      "nearest_rainfall_1h": {
+        "name": "Nearest rainfall (1h)"
+      },
+      "nearest_rainfall_24h": {
+        "name": "Nearest rainfall (24h)"
+      },
+      "nearest_stream_level": {
+        "name": "Nearest stream level"
+      },
+      "storm_tide_level": {
+        "name": "Storm tide level"
+      },
+      "storm_tide_residual": {
+        "name": "Storm tide residual"
+      },
+      "wave_height": {
+        "name": "Wave height"
+      },
+      "sea_temperature": {
+        "name": "Sea temperature"
+      },
+      "water_quality_enterococci": {
+        "name": "Waterway enterococci"
+      },
+      "dam_wivenhoe": {
+        "name": "Wivenhoe Dam"
+      },
+      "dam_somerset": {
+        "name": "Somerset Dam"
+      },
+      "dam_north_pine": {
+        "name": "North Pine Dam"
+      },
+      "dam_leslie_harrison": {
+        "name": "Leslie Harrison Dam"
+      },
+      "dam_enoggera": {
+        "name": "Enoggera Dam"
+      },
+      "dam_gold_creek": {
+        "name": "Gold Creek Dam"
+      },
+      "dam_lake_manchester": {
+        "name": "Lake Manchester Dam"
+      },
+      "upcoming_events": {
+        "name": "Upcoming events"
+      },
+      "next_event": {
+        "name": "Next event"
+      },
+      "nearest_waste_facility": {
+        "name": "Nearest resource recovery centre"
+      },
+      "nearest_library": {
+        "name": "Nearest library"
+      },
+      "nearest_swimming_pool": {
+        "name": "Nearest swimming pool"
+      },
+      "nearest_dog_park": {
+        "name": "Nearest dog park"
+      },
+      "nearest_ferry_terminal": {
+        "name": "Nearest ferry terminal"
+      },
+      "council_ward": {
+        "name": "Council ward"
+      },
+      "suburb": {
+        "name": "Suburb"
+      }
+    },
+    "binary_sensor": {
+      "put_bins_out_tonight": {
+        "name": "Put bins out tonight"
+      },
+      "recycling_out_tonight": {
+        "name": "Recycling out tonight"
+      },
+      "green_bin_out_tonight": {
+        "name": "Green waste out tonight"
+      },
+      "large_item_put_out_soon": {
+        "name": "Kerbside large items put out soon"
+      },
+      "bushfire_warning_nearby": {
+        "name": "Bushfire warning nearby"
+      },
+      "road_incidents_nearby": {
+        "name": "Road incidents nearby"
+      },
+      "local_flood_alert": {
+        "name": "Local flood alert"
+      },
+      "qld_public_holiday": {
+        "name": "QLD public holiday"
+      },
+      "qld_school_holidays": {
+        "name": "QLD school holidays"
+      }
+    },
+    "calendar": {
+      "waste_calendar": {
+        "name": "Waste collection"
+      },
+      "events_calendar": {
+        "name": "Council events"
+      },
+      "holidays_calendar": {
+        "name": "QLD holidays"
       }
     }
   }
