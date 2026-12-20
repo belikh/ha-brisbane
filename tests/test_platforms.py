@@ -271,7 +271,7 @@ def test_strings_translations_and_manifest_parity() -> None:
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     hacs = json.loads(pathlib.Path("hacs.json").read_text(encoding="utf-8"))
     assert manifest["domain"] == DOMAIN
-    assert manifest["version"] == "1.0.0"
+    assert manifest["version"] == "1.0.1"
     assert manifest["requirements"] == []
     assert hacs["name"] == manifest["name"]
 
